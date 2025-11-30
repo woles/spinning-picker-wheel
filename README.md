@@ -1,6 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# React Question Wheel
 
-## Getting Started
+A customizable, animated spinning question wheel component for React applications.
+
+Live example of usage: [Icebreaker Questions](https://www.icebreakerquestions.org)
+
+## Features
+
+- 🎡 Smooth spinning animation
+- 🎨 Customizable colors
+- 🔊 Optional sound effect
+- 📱 Responsive design
+- ♿ Accessible
+
+## Installation
+
+```bash
+npm install react-question-wheel
+# or
+yarn add react-question-wheel
+```
+
+## Prerequisites
+
+This component uses **Tailwind CSS** for styling. Ensure Tailwind CSS is configured in your project.
+
+If you haven't set up Tailwind CSS yet, follow the [official guide](https://tailwindcss.com/docs/guides/create-react-app).
+
+## Usage
+
+```tsx
+import React from 'react';
+import { QuestionWheel } from 'react-question-wheel';
+
+const App = () => {
+  const questions = [
+    "What is your favorite movie?",
+    "Where would you like to travel?",
+    "What is your hidden talent?",
+    // ... add more questions
+  ];
+
+  return (
+    <div className="p-8 flex justify-center">
+      <QuestionWheel 
+        questions={questions} 
+        soundUrl="/spin-sound.mp3" // Optional: Path to your sound file
+      />
+    </div>
+  );
+};
+
+export default App;
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `questions` | `string[]` | Required | Array of questions to display on the wheel. |
+| `soundUrl` | `string` | `undefined` | URL to an audio file (mp3) to play during spin. |
+| `colors` | `string[]` | `DEFAULT_COLORS` | Array of hex color codes for the wheel segments. |
+
+## Styling
+
+The component uses Tailwind CSS classes. You can wrap the component in a container to control its size and positioning.
+
+## License
+
+MIT
+
+
+## Getting Started with example application
 
 First, run the development server:
 
