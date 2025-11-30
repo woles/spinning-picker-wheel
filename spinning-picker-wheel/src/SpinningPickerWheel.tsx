@@ -2,11 +2,13 @@
 
 import React, { useState, useRef, useEffect } from "react";
 
-interface QuestionWheelProps {
+export interface QuestionWheelProps {
     questions: string[];
+    soundUrl?: string;
+    colors?: string[];
 }
 
-const COLORS = [
+const DEFAULT_COLORS = [
     "#3369e8", // Blue
     "#d50f25", // Red
     "#eeb211", // Yellow
@@ -17,8 +19,7 @@ const COLORS = [
     "#ff3399", // Pink
 ];
 
-export default function QuestionWheel({ questions }: QuestionWheelProps) {
-    // Removed rotation state to avoid re-renders
+export function SpinningPickerWheel({ questions, soundUrl, colors = DEFAULT_COLORS }: QuestionWheelProps) {
     const [isSpinning, setIsSpinning] = useState(false);
     const [selectedQuestion, setSelectedQuestion] = useState<string | null>(null);
     const [isWaitingForModal, setIsWaitingForModal] = useState(false);
@@ -30,31 +31,32 @@ export default function QuestionWheel({ questions }: QuestionWheelProps) {
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const animationFrameRef = useRef<number | undefined>(undefined);
 
-    // Limit questions to a reasonable number for the wheel (e.g., 20) to avoid overcrowding
-    // If we have more, we can shuffle and pick the top 20, or just use them all if the user insists.
-    // For readability, let's cap at 24.
+    const safeColors = colors.length > 0 ? colors : DEFAULT_COLORS;
     const displayQuestions = questions.slice(0, 24);
     const numSegments = displayQuestions.length;
+
+    if (numSegments === 0) {
+        return <div className="text-center p-4 text-gray-500">No questions provided</div>;
+    }
+
     const anglePerSegment = 360 / numSegments;
 
-    // Set mounted state and initialize audio
     useEffect(() => {
-        audioRef.current = new Audio('/spin-sound.mp3');
-        audioRef.current.loop = false; // Don't loop the sound
+        if (soundUrl) {
+            audioRef.current = new Audio(soundUrl);
+            audioRef.current.loop = false;
+        }
 
-        // Use a timeout to avoid setState in effect
         const timer = setTimeout(() => setIsMounted(true), 0);
         return () => clearTimeout(timer);
-    }, []);
+    }, [soundUrl]);
 
-    // Idle rotation effect
     useEffect(() => {
         if (!isMounted || isSpinning || selectedQuestion || isWaitingForModal) return;
 
         const rotateIdle = () => {
-            idleRotationRef.current += 0.1; // Slow rotation speed
+            idleRotationRef.current += 0.1;
 
-            // Direct DOM manipulation for performance
             if (wheelRef.current) {
                 wheelRef.current.style.transform = `rotate(${idleRotationRef.current}deg)`;
             }
@@ -77,35 +79,21 @@ export default function QuestionWheel({ questions }: QuestionWheelProps) {
         setIsSpinning(true);
         setSelectedQuestion(null);
 
-        // Cancel idle animation
         if (animationFrameRef.current) {
             cancelAnimationFrame(animationFrameRef.current);
         }
 
-        // Play sound if enabled
         if (isSoundEnabled && audioRef.current) {
             audioRef.current.currentTime = 0;
             audioRef.current.play().catch(e => console.log("Audio play failed:", e));
         }
 
-        // Randomly select a winner index
         const winnerIndex = Math.floor(Math.random() * numSegments);
-
-        // Calculate rotation
-        // We want the winner segment to end up at the pointer (Left side = 180 degrees)
-        // The wheel rotates clockwise.
-        // Segment i center is at (i + 0.5) * anglePerSegment.
-        // We want (i + 0.5) * anglePerSegment + Rotation = 180 (mod 360).
-        // Rotation = 180 - segmentCenter.
-
         const extraSpins = 5;
         const baseSpin = 360 * extraSpins;
 
         const segmentCenter = (winnerIndex * anglePerSegment) + (anglePerSegment / 2);
         const currentRotation = idleRotationRef.current;
-
-        // We want: (segmentCenter + finalRotation) % 360 === 180
-        // finalRotation % 360 === (180 - segmentCenter) % 360
 
         const targetAngle = (180 - segmentCenter);
         const normalizedTargetAngle = ((targetAngle % 360) + 360) % 360;
@@ -118,17 +106,10 @@ export default function QuestionWheel({ questions }: QuestionWheelProps) {
             rotationNeeded += 360;
         }
 
-        // Calculate final rotation from current position
         const newRotation = currentRotation + rotationNeeded + baseSpin;
-
-        // Update ref for next time
         idleRotationRef.current = newRotation;
 
-        // Apply rotation with transition
         if (wheelRef.current) {
-            // Force reflow to ensure transition happens if we just set it
-            // void wheelRef.current.offsetWidth; 
-
             wheelRef.current.style.transition = "transform 2.5s cubic-bezier(0.25, 0.1, 0.25, 1)";
             wheelRef.current.style.transform = `rotate(${newRotation}deg)`;
         }
@@ -136,12 +117,10 @@ export default function QuestionWheel({ questions }: QuestionWheelProps) {
         setTimeout(() => {
             setIsSpinning(false);
 
-            // Remove transition for idle rotation
             if (wheelRef.current) {
                 wheelRef.current.style.transition = "none";
             }
 
-            // Stop sound
             if (audioRef.current) {
                 audioRef.current.pause();
                 audioRef.current.currentTime = 0;
@@ -149,12 +128,11 @@ export default function QuestionWheel({ questions }: QuestionWheelProps) {
 
             setIsWaitingForModal(true);
 
-            // Wait 2 seconds before showing the modal
             setTimeout(() => {
                 setSelectedQuestion(displayQuestions[winnerIndex]);
                 setIsWaitingForModal(false);
             }, 1000);
-        }, 2700); // 2.5 seconds spin duration + buffer
+        }, 2700);
     };
 
     const closeModal = () => {
@@ -162,30 +140,26 @@ export default function QuestionWheel({ questions }: QuestionWheelProps) {
         setTimeout(() => {
             setSelectedQuestion(null);
             setIsClosing(false);
-        }, 300); // Match animation duration
+        }, 300);
     };
 
     const getSegmentPath = (index: number) => {
         const startAngle = index * anglePerSegment;
         const endAngle = (index + 1) * anglePerSegment;
 
-        // Convert to radians
         const startRad = (Math.PI / 180) * startAngle;
         const endRad = (Math.PI / 180) * endAngle;
 
-        const radius = 200; // Wheel radius
-        const center = 200; // SVG center
+        const radius = 200;
+        const center = 200;
 
         const x1 = center + radius * Math.cos(startRad);
         const y1 = center + radius * Math.sin(startRad);
         const x2 = center + radius * Math.cos(endRad);
         const y2 = center + radius * Math.sin(endRad);
 
-        // Path command
         return `M ${center} ${center} L ${x1} ${y1} A ${radius} ${radius} 0 0 1 ${x2} ${y2} Z`;
     };
-
-
 
     return (
         <section className="flex flex-col items-center justify-center py-8" aria-label="Interactive question wheel">
@@ -195,27 +169,18 @@ export default function QuestionWheel({ questions }: QuestionWheelProps) {
                 role="img"
                 aria-label={isSpinning ? "Wheel is spinning" : "Question wheel, click to spin"}
             >
-                {/* Pointer - Left Side */}
                 <div className="absolute top-1/2 left-[-28px] transform -translate-y-1/2 z-10 w-0 h-0 border-t-[20px] border-t-transparent border-b-[20px] border-b-transparent border-l-[40px] border-l-stone-600" aria-hidden="true"></div>
 
-                {/* Wheel */}
                 <div
                     ref={wheelRef}
                     className="w-full h-full"
-                    style={{
-                        // Transition is handled in JS
-                    }}
                 >
                     <svg viewBox="0 0 400 400" className="w-full h-full">
-                        {/* rotate-90 to start index 0 at 12 o'clock if we wanted, but we are using 0 degrees = 3 o'clock. 
-                 Actually, standard SVG 0 is 3 o'clock. 
-                 If we want index 0 to start at 0 degrees, we don't need rotation.
-             */}
                         {isMounted && displayQuestions.map((q, i) => (
                             <g key={i}>
                                 <path
                                     d={getSegmentPath(i)}
-                                    fill={COLORS[i % COLORS.length]}
+                                    fill={safeColors[i % safeColors.length]}
                                     stroke="white"
                                     strokeWidth="2"
                                 />
@@ -236,19 +201,15 @@ export default function QuestionWheel({ questions }: QuestionWheelProps) {
                     </svg>
                 </div>
 
-                {/* Center Spin Button */}
                 <button
                     onClick={(e) => { e.stopPropagation(); spinWheel(); }}
                     disabled={isSpinning}
                     className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-24 h-24 bg-white rounded-full shadow-lg flex items-center justify-center border-4 border-gray-200 z-20 font-bold text-gray-800 hover:bg-gray-50 disabled:opacity-50 text-sm text-center leading-tight p-2 cursor-pointer"
                     aria-label={isSpinning ? "Wheel is spinning, please wait" : "Spin the wheel to select a random question"}
-                    aria-live="polite"
-                    aria-atomic="true"
                 >
                     {isSpinning ? "..." : "Click to Spin"}
                 </button>
 
-                {/* Sound Toggle Button */}
                 <button
                     onClick={(e) => {
                         e.stopPropagation();
@@ -270,9 +231,6 @@ export default function QuestionWheel({ questions }: QuestionWheelProps) {
                 </button>
             </div>
 
-
-
-            {/* Result Modal */}
             {selectedQuestion && (
                 <div
                     className={`fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 px-4 transition-opacity duration-300 ${isClosing ? 'opacity-0' : 'opacity-100'}`}

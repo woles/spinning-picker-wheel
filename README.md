@@ -1,4 +1,4 @@
-# React Question Wheel
+# React Spinning Picker Wheel
 
 A customizable, animated spinning question wheel component for React applications.
 

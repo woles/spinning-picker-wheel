@@ -1,4 +1,4 @@
-import QuestionWheel from "@/components/QuestionWheel";
+import SpinningPickerWheel from "@/components/SpinningPickerWheel";
 
 const QUESTIONS = [
   "What is your favorite movie?",
@@ -23,7 +23,7 @@ export default function Home() {
           Spin the Wheel!
         </h1>
         <div className="w-full flex justify-center">
-          <QuestionWheel questions={QUESTIONS} />
+          <SpinningPickerWheel questions={QUESTIONS} />
         </div>
       </div>
     </main>
