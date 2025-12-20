@@ -2,6 +2,8 @@
 
 A customizable, animated spinning question wheel component for React applications.
 
+Live example of usage: [Icebreaker Questions](https://www.icebreakerquestions.org)
+
 ## Features
 
 - 🎡 Smooth spinning animation
